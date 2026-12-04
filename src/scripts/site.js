@@ -312,23 +312,6 @@
     });
   }
 
-  /* ---------------- [data-fast]: lettering that shoots in from the left (home.css .h-fast) ----------------
-     At rest it just stands there, so print, a full-page capture or a page without scripts shows it. Only when it is about
-     to come into view it is moved off screen (is-armed), and once a third of it is in view it shoots in (is-in). Out of
-     reach again it goes back to rest, so it plays each time someone comes back to it. */
-  if (!reduce && hasIO) {
-    $$('[data-fast]').forEach(function (el) {
-      new IntersectionObserver(function (entries) {
-        var near = entries[entries.length - 1].isIntersecting;
-        el.classList.toggle('is-armed', near);
-        if (!near) el.classList.remove('is-in');
-      }, { rootMargin: '25% 0px 25% 0px' }).observe(el);
-      new IntersectionObserver(function (entries) {
-        if (entries[entries.length - 1].isIntersecting) el.classList.add('is-in');
-      }, { threshold: 0.33 }).observe(el);
-    });
-  }
-
   /* ---------------- [data-rotator]: [data-slide] children rotate every ~5 s; real <button> dots ---------------- */
   $$('[data-rotator]').forEach(function (rot, rIndex) {
     var slides = $$('[data-slide]', rot);

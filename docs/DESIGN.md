@@ -41,12 +41,6 @@ workspace), so every contrast ratio stayed where it was. The token names (`--sun
   heading at most (`.accent` platinum, `.accent--rose`, or an outlined word `.outline`).
 - Poppins for UI: kickers in spaced caps (`.kicker`, no leading tick), buttons, nav, prices.
 - Montserrat for body copy at 16 px, line height 1.65; `.lede` for intros, `.prose` for long text.
-- Montserrat Black Italic (`--font-fast`, capitals and digits only) for one thing: the "fast delivery" lettering of the home
-  page's platinum band, `.h-fast`. NATS has a single weight and its Latin letters come from Montserrat, so this is its bold.
-  Heavy, tight and slanted; thin cuts at the start of a line run on to the left as speed streaks; the last line is outlined
-  and uncut, because it carries the number. It shoots in when it comes into view and is still again after about five
-  seconds; with reduced motion, or without scripts, it simply stands there. `tools/speed-lines.py` makes the font file and
-  the shapes of the streaks (`src/content/speed-lines.json`).
 
 ## Components
 

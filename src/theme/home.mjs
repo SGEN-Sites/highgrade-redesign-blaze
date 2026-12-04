@@ -161,33 +161,10 @@ ${head('Brands', 'Brands on the <span class="accent">menu</span>', 'h-brands-h')
 </div>
 </section>`;
 
-  // ---------- 5. statement: the page's one "lights on" platinum band, the tagline in "fast delivery" lettering ----------
-  // Bold italic capitals coming out of speed lines. Every line is two parts, so a phone can set them under each other; each
-  // part has its own streaks, which stop just short of its first letter (tools/speed-lines.py). The last line is outlined.
-  const speed = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/content/speed-lines.json'), 'utf8'));
-  const speedUri = (x, w, d) => `url(&quot;data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${x} -11.85 ${w} 92' preserveAspectRatio='none'><path fill-rule='evenodd' d='${d}'/></svg>`).replace(/'/g, '%27')}&quot;)`;
-  const r2 = (n) => Math.round(n * 100) / 100;
-  // the wedges cut into the first letters, as a mask 3.6em wide (12 = the letters' left padding in home.css)
-  const cuts = speedUri(-12, 360, `M-12-12h360v93h-360z${speed.cuts.map(([y, t, len]) => { const h = t / 2 * (1 + 12 / len); return `M-12 ${r2(y - h)}L${len} ${y}L-12 ${r2(y + h)}z`; }).join('')}`);
-  // the bolt that races through the outlined line (a slanted front, six streaks behind it): a hole in the platinum letters, so
-  // the black ones behind them show. The sheet around the hole is so wide that it covers the letters wherever the bolt is: a
-  // mask image that lies outside its box is painted in the wrong place by Chrome when it is combined with a second one.
-  const edge = (y) => r2(318 + (81 - y) * 0.2); // the back of the front, at the slope of the letters
-  const bolt = speedUri(-1250, 2980, `M-1250-12H1730V81H-1250zM${edge(-12)}-12h142L${edge(81) + 142} 81H${edge(81)}z${speed.rows.map(([a, b], k) => `M${[150, 40, 190, 0, 110, 70][k]} ${r2((a + b) / 2)}L${edge(a)} ${a}L${edge(b)} ${b}z`).join('')}`);
-  // how far each of the six streaks runs back, in em, part by part
-  const RUN = [[2.6, 5.7, 3.9, 7, 3.1, 4.8], [3.4, 2.2, 4.6, 2.9, 5.2, 1.8], [4.3, 2.6, 6.3, 3.4, 5.6, 2.3], [2.4, 4.4, 1.9, 5, 2.7, 3.6], [3.2, 5.2, 2.4, 6, 3.8, 2.6], [1.9, 4.1, 2.8, 4.9, 2.2, 3.3]];
-  const speedPart = (t, i) => {
-    const x = speed.start + 3; // the moving part ends under the drawn part, so no seam shows
-    const winds = speed.rows.map(([a, b], k) => `<path class="h-fast__w" style="--k:${RUN[i][k]}" d="M${x - 100} ${r2((a + b) / 2 - 0.4)}L${x} ${a}V${b}L${x - 100} ${r2((a + b) / 2 + 0.4)}z"/>`).join('');
-    return `<span class="h-fast__p" style="--p:${i}" data-t="${escA(t)}"><svg class="h-fast__s" viewBox="-700 -12 760 94" aria-hidden="true" focusable="false">${winds}<path d="${must(speed.ends[t[0].toUpperCase()], 'speed lines for a line that starts with ' + t[0])}"/></svg><span class="h-fast__t">${esc(t)}</span></span>`;
-  };
-  const speedLine = (line, n) => {
-    const w = line.split(' '), cut = Math.ceil(w.length / 2); // "Weed | Delivery", "At Your | Door", "45 Minutes | or Less"
-    return `<span class="h-fast__l${n === tag.length - 1 ? ' h-fast__l--out' : ''}" style="--n:${n}">${[w.slice(0, cut), w.slice(cut)].filter((p) => p.length).map((p, k) => speedPart(p.join(' '), n * 2 + k)).join(' ')}</span>`;
-  };
+  // ---------- 5. statement: the page's one "lights on" platinum band, the tagline in mega display type ----------
   const statementHtml = `<section class="h-statement band band--sun" aria-label="${escA(tag.join(' '))}">
 <div class="wrap wrap--wide">
-<p class="h-fast" data-fast style="--cuts:${cuts};--bolt:${bolt}">${tag.map(speedLine).join(' ')}</p>
+<p class="display display--mega h-statement__t" data-reveal><span class="h-statement__a">${esc(tag[0])} ${esc(tag[1])}</span> <span class="h-statement__b outline">${esc(tag[2])}</span></p>
 </div>
 </section>`;
 
