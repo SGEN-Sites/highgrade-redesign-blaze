@@ -174,9 +174,9 @@ ${head('Brands', 'Brands on the <span class="accent">menu</span>', 'h-brands-h')
   // [data-tilt] sits on a wrapper: .pcard:hover sets its own transform and would cancel the tilt on the same element
   const pcard = (p, i) => `<div class="h-tilt" data-tilt data-reveal style="--i:${i}"><article class="pcard h-pcard">
 <div class="pcard__media">${photo(ctx, p.photo, { cls: 'cut', sizes: '(max-width: 720px) 39vw, (min-width: 1024px) 26vw, (min-width: 768px) 40vw, 46vw' })}</div>
-<h3 class="pcard__name"><a${linkAttrs('/shop/' + p.category + '/')}>${p.nameLines.map((l) => `<span>${esc(l)}</span>`).join(' ')}</a></h3>
+<h3 class="pcard__name"><a${linkAttrs('/shop/' + p.category + '/' + p.id + '/')}>${p.nameLines.map((l) => `<span>${esc(l)}</span>`).join(' ')}</a></h3>
 <p class="pcard__price">${esc(p.price)}</p>
-<a class="pcard__add"${linkAttrs('/shop/')} data-demo-add aria-label="${escA('Add ' + p.name)}">${icon('plus')}</a>
+<a class="pcard__add"${linkAttrs('/shop/' + p.category + '/' + p.id + '/', { 'data-add': p.id, 'data-name': p.name, 'aria-label': 'Add ' + p.name + ' to cart' })}>${icon('plus')}</a>
 </article></div>`;
   const flowersHtml = `<section class="h-flowers band band--void" aria-labelledby="h-flowers-h">
 <div class="wrap wrap--wide">

@@ -1,10 +1,12 @@
 // sitemap.mjs - /site-map/ (HUBS lane), rendered LAST (src/theme/index.mjs): lists every page in ctx.pages at render
 // time, grouped Shop / Deals & rewards / Delivery areas / Resources / Company / Legal. Labels come from site.json
 // (categories, areas) and ia.json (nav, megas, footer, blog categories) where one exists, otherwise from the page's own
-// <title> (the text before " | "). A page no rule knows still gets listed (under Resources), never dropped.
+// <title> (the text before " | "). A page no rule knows still gets listed (under Resources), never dropped. Only the
+// product pages of the menu are left out: the list says how many there are, and each is on its category page.
 import { esc, linkAttrs, stripTags, absUrl } from './util.mjs';
 import { page } from './shell.mjs';
 import { hero, ART, CRUMB, ldCrumbs } from './hubs.mjs';
+import { menuOf } from './menu.mjs';
 
 const PATH = '/site-map/';
 const GROUPS = ['Shop', 'Deals & rewards', 'Delivery areas', 'Resources', 'Company', 'Legal'];
@@ -61,8 +63,9 @@ export async function render(ctx) {
   };
 
   const entries = [];
+  const products = new Set(menuOf(ctx).products.map((x) => x.href));
   for (const [p, v] of ctx.pages) {
-    if (!p.endsWith('/')) continue; // files (404.html) are not pages to list
+    if (!p.endsWith('/') || products.has(p)) continue; // files (404.html) are not pages to list
     entries.push({ path: p, label: label.get(p) || titleOf(v.html) || p, group: groupOf(p) });
   }
   if (!ctx.pages.has(PATH)) entries.push({ path: PATH, label: label.get(PATH), group: 'Legal' });
@@ -84,14 +87,14 @@ export async function render(ctx) {
 
   const crumbs = [CRUMB.home, [PATH, 'Site map']];
   const title = 'Site Map | High Grade';
-  const description = `Every page of the High Grade site: the shop, deals and rewards, ${S.deliveryAreas.areas.length} South Bay delivery areas, resources, company and legal pages.`;
+  const description = `The High Grade site at a glance: the shop and its categories, deals and rewards, ${S.deliveryAreas.areas.length} South Bay delivery areas, resources, company and legal pages.`;
   const canonical = absUrl(ctx, PATH);
   const main = `
 ${hero({
     crumbs,
     kicker: esc(S.name),
     title: `Site <span class="accent">map</span>`,
-    lede: `Every page, grouped: ${entries.length} in all.`,
+    lede: `Every page, grouped: ${entries.length} in all, plus the ${products.size} products on the menu.`,
     art: ART[3],
     cls: 'd-hero--sm',
   })}

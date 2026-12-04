@@ -2,7 +2,7 @@
   "_note": "Brand facts. The ONLY source is the Figma design file the pitch started from (key Y7fNTMOYeH60Moy9WkweKp), dumped 2026-10-30 to facts/figma-dump.json; every value carries the Figma node it came from. 'status: unconfirmed' values are placeholders or conflicts in the mockup: never render them as facts (see docs/OPEN-DECISIONS.md). Nothing here comes from the site whose architecture was adopted.",
   "name": "High Grade",
   "wordmark": "HIGH GRADE",
-  "origin": "https://mikko-creator.github.io/highgrade-redesign",
+  "origin": "https://sgen-sites.github.io/highgrade-redesign-blaze",
   "ageGateKey": "highgrade-age-ok",
   "region": "South Bay, Los Angeles",
   "tagline": {

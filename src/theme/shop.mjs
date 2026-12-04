@@ -1,37 +1,38 @@
-// shop.mjs - SHOP lane: /shop/ (the menu page in the brand Figma's own composition: MENU pill, search row, category
-// chips, category sections, brand strip, "SEE ALL CATEGORIES"), the five category landing pages /shop/<slug>/,
+// shop.mjs - SHOP lane: the demo menu in the Blaze online-store layout (menu.mjs holds its shared pieces) and the pages
+// around it: /shop/ (order bar, offers banner, category tiles, Sort + Filter, "Recommended", one row per category),
+// /shop/<category>/ (grid, then the short format guide the blog links to), /shop/<category>/<product>/,
 // /dispensaries/california/deals/ and /rewards/.
 // Words: site.json / ia.json values verbatim. New words are neutral glue only (section labels, one-line intros, button
 // labels, empty states, short general product-format guides with no effect, health, potency, dosing or price claims).
+// Products, prices and THC numbers: src/content/menu.json, which says what comes from the mockup and what is a sample.
 // Every link goes through href()/linkAttrs(); every form is demoForm(); no inline script is emitted (D6).
-import { page, crumbsHtml, icon } from './shell.mjs';
-import { esc, escA, linkAttrs, gimg, photo, absUrl, demoForm } from './util.mjs';
+import { page, crumbsHtml, icon, stepper } from './shell.mjs';
+import { esc, escA, linkAttrs, gimg, absUrl, demoForm } from './util.mjs';
+import {
+  SHOP, DEALS, REWARDS, STATE, catPath, money, plural, menuOf, pimg, priceHtml, saleTag, typeTag, row, orderBar,
+  announcement, banner, catTiles, catPills, toolbar, filterPanel, results, dealHref, dealWords, jar,
+} from './menu.mjs';
 
-const SHOP = '/shop/';
-const DEALS = '/dispensaries/california/deals/';
-const STATE = '/dispensaries/california/';
 const AREAS_HUB = '/dispensaries/';
-const REWARDS = '/rewards/';
 const MED_CARD = '/getting-a-medical-card/';
-const catPath = (c) => SHOP + c.slug + '/';
 
 // generated art per category (BUILD-CONTRACT "Generated image ids")
 const ART = { flower: 'g-bud-key', 'pre-rolls': 'g-prerolls', vapes: 'g-vape', concentrates: 'g-concentrate', medical: 'g-apothecary' };
 
 // short, general product-format guides (glue words: what the format is and how it is sold or packed; nothing else)
-const GUIDE = {
+const GUIDE = { // line = the one-liner under the category's name
   flower: {
     h: 'What flower is',
-    lede: 'What flower is, how it is packed, and the flowers on the sample menu.',
+    line: 'Dried and cured bud, whole or already ground.',
     p: [
-      'Flower is the dried and cured bud of the cannabis plant, sold whole rather than ground or processed.',
+      'Flower is the dried and cured bud of the cannabis plant, sold whole or already ground.',
       'It is sold by weight. An eighth of an ounce is about 3.5 grams, the size printed on many jars as 3.5G.',
       'Buds come in sealed jars or pouches, labelled with the brand, the strain name and the weight.',
     ],
   },
   'pre-rolls': {
     h: 'What a pre-roll is',
-    lede: 'What a pre-roll is and how pre-rolls are packed.',
+    line: 'Ground flower, already rolled in paper.',
     p: [
       'A pre-roll is ground cannabis flower that comes already rolled in paper, usually with a small filter tip at one end.',
       'Pre-rolls are sold one at a time or in multi-packs, in tubes, tins or boxes.',
@@ -40,7 +41,7 @@ const GUIDE = {
   },
   vapes: {
     h: 'What a vape is',
-    lede: 'What a vape cartridge is and how cartridges are sold.',
+    line: 'Cannabis oil in cartridges and disposables.',
     p: [
       'A vape cartridge is a small tank of cannabis oil with a mouthpiece, made to fit a separate battery.',
       'Cartridges are sold by the amount of oil they hold, often half a gram or a full gram. Disposable vapes put the oil and the battery in one sealed unit.',
@@ -49,7 +50,7 @@ const GUIDE = {
   },
   concentrates: {
     h: 'What concentrates are',
-    lede: 'What concentrates are and how they are packed.',
+    line: 'Live resin, rosin, badder, wax and shatter.',
     p: [
       'Concentrates are made by separating the resin of the cannabis plant from the plant material.',
       'They are named for their texture or for how they are made: wax, shatter, budder, live resin and rosin are some of the common forms.',
@@ -58,7 +59,7 @@ const GUIDE = {
   },
   medical: {
     h: 'Medicinal cannabis',
-    lede: 'Medicinal cannabis in California: the rules, each with its official source.',
+    line: 'Tinctures, softgels and topicals.',
     p: [
       'Medicinal cannabis comes in the same product formats as adult-use cannabis: flower, pre-rolls, vapes and concentrates, among others.',
       'The California rules for buying it are listed below, each with its official source.',
@@ -66,9 +67,7 @@ const GUIDE = {
   },
 };
 
-const EMPTY_LINE = 'Products for this category appear here when the menu connects.';
-const SAMPLE_NOTE = 'Sample menu from the brand mockup';
-const viewAll = (c) => c.viewAll || (c.slug === 'medical' ? 'view medical' : 'view all ' + c.plural.toLowerCase());
+const SAMPLE_NOTE = 'Sample menu. Watermelon Sherbert, Crescendo, their prices and the deals come from the brand mockup. Every other price, all products of a brand called “Sample”, and their THC and CBD numbers are placeholders.';
 
 // ---------- shared pieces ----------
 const crumbLd = (ctx, crumbs) => ({
@@ -77,7 +76,7 @@ const crumbLd = (ctx, crumbs) => ({
   itemListElement: crumbs.map(([h, l], i) => ({ '@type': 'ListItem', position: i + 1, name: l, item: absUrl(ctx, h) })),
 });
 
-function out(ctx, { path, name, description, main, crumbs, bodyClass }) {
+function out(ctx, { path, name, description, main, crumbs, bodyClass, preload = [] }) {
   const title = `${name} | ${ctx.site.name}`;
   const url = absUrl(ctx, path);
   return {
@@ -87,6 +86,7 @@ function out(ctx, { path, name, description, main, crumbs, bodyClass }) {
       og: { 'og:title': title, 'og:description': description, 'og:url': url, 'og:type': 'website', 'og:site_name': ctx.site.name },
       jsonld: [crumbLd(ctx, crumbs)],
       bodyClass: `s-page ${bodyClass}`,
+      preload,
       main, crumbs, heroCrumbs: true,
     }),
   };
@@ -94,18 +94,6 @@ function out(ctx, { path, name, description, main, crumbs, bodyClass }) {
 
 const arrow = () => icon('arrow', 's-ico');
 const joinList = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
-
-// product card (FOUNDATION .pcard): cut-out photo, NATS name lines, platinum price exactly as written, round "+" demo button
-function pcard(ctx, p, i, { eager = false } = {}) {
-  return `<li class="s-grid__item" data-reveal style="--i:${i}">
-<article class="pcard" data-tilt>
-<div class="pcard__media">${photo(ctx, p.photo, { cls: 'cut', eager, sizes: '(max-width: 760px) 40vw, (min-width: 1024px) 380px, (min-width: 600px) 44vw, 82vw' })}</div>
-<h3 class="pcard__name">${p.nameLines.map((l) => `<span>${esc(l)}</span>`).join(' ')}</h3>
-<p class="pcard__price">${esc(p.price)}</p>
-<button type="button" class="pcard__add" data-demo-add aria-label="Add ${escA(p.name)} to cart (preview)">${icon('plus')}</button>
-</article>
-</li>`;
-}
 
 // links to the other categories (+ Deals), as chips
 function catChips(ctx, current) {
@@ -125,122 +113,53 @@ function feature(ctx, hrefWanted) {
 }
 
 // ---------- /shop/ ----------
+// the banner: the mockup's deals, then its first-customer offer
+function slides(ctx) {
+  const s = ctx.site;
+  const art = { 'flower-25': () => gimg('g-hero-bud', { alt: '', cls: 'm-slide__img', sizes: '(max-width: 760px) 90vw, 900px', eager: true }), 'crescendo-10': () => jar(ctx, '(max-width: 760px) 46vw, 330px'), 'prerolls-25': () => gimg('g-prerolls', { alt: '', cls: 'm-slide__img', sizes: '(max-width: 760px) 300px, 412px' }) };
+  return [
+    ...s.deals.map((d) => ({ cls: d.id, href: dealHref(ctx, d), big: d.big, what: d.what, cta: 'Shop now', art: art[d.id]() })),
+    { cls: 'first', href: REWARDS + '#first-customer', big: s.firstCustomer.title.replace(/^Get /, ''), what: s.firstCustomer.sub, cta: 'Get the offer', art: gimg('g-gold-dust', { alt: '', cls: 'm-slide__img', sizes: '(max-width: 760px) 100vw, 1360px' }) },
+  ];
+}
+
 function menuPage(ctx) {
   const s = ctx.site;
-  const path = SHOP;
+  const m = menuOf(ctx);
   const crumbs = [['/', 'Home'], [SHOP, 'Shop']];
-  const byLabel = Object.fromEntries(s.categories.map((c) => [c.label, c]));
-  const chips = s.menuBar.map((label) => {
-    const c = byLabel[label];
-    return c
-      ? `<li><a class="chip" href="#${escA(c.slug)}">${esc(label)}</a></li>`
-      : `<li><a class="chip chip--sun"${linkAttrs(DEALS)}>${esc(label)}</a></li>`;
-  }).join('');
-
-  const sections = s.categories.map((c, ci) => {
-    const prods = s.products.filter((p) => p.category === c.slug);
-    const head = `<header class="s-sec__head">
-<p class="s-sec__num" aria-hidden="true">${String(ci + 1).padStart(2, '0')}</p>
-<h2 class="display s-sec__h" id="s-h-${escA(c.slug)}">${esc(c.plural)}</h2>
-</header>`;
-    const more = `<p class="s-sec__more"><a class="btn btn--glass btn--sm"${linkAttrs(catPath(c))}>${esc(viewAll(c))} ${arrow()}</a></p>`;
-    if (prods.length) {
-      return `<section class="s-sec s-sec--products" id="${escA(c.slug)}" aria-labelledby="s-h-${escA(c.slug)}">
-${head}
-<ul class="s-grid" role="list">
-${prods.map((p, i) => pcard(ctx, p, i)).join('\n')}
-</ul>
-${more}
-</section>`;
-    }
-    const deco = c.slug === 'pre-rolls'
-      ? `<span class="s-catcard__cut">${photo(ctx, 'high-90s-preroll-pack.webp', { cls: 'cut', sizes: '(max-width: 760px) 96px, (min-width: 1024px) 300px, 40vw' })}</span>`
-      : '';
-    const extra = c.slug === 'medical' ? `<a class="link-arrow"${linkAttrs(MED_CARD)}>Getting a Medical Card</a>` : '';
-    return `<section class="s-sec" id="${escA(c.slug)}" aria-labelledby="s-h-${escA(c.slug)}">
-${head}
-<div class="s-catcard glass glass--lit glass--lift${deco ? ' s-catcard--cut' : ''}" data-reveal>
-<div class="s-catcard__art" aria-hidden="true">${gimg(ART[c.slug], { alt: '', cls: 's-catcard__img screen', sizes: '(max-width: 760px) 92vw, (min-width: 1024px) 640px, 100vw' })}</div>
-${deco}
-<div class="s-catcard__body">
-<p class="kicker">${esc(c.label)}</p>
-<p class="s-catcard__line">${esc(EMPTY_LINE)}</p>
-<div class="btn-row"><a class="btn btn--sun btn--sm"${linkAttrs(catPath(c))}>${esc(viewAll(c))} ${arrow()}</a>${extra}</div>
-</div>
-</div>
-</section>`;
-  }).join('\n');
-
-  const brandPhoto = { "High 90's": 'watermelon-sherbet.webp', 'THC Design': 'thc-crescendo.webp' };
-  const brandId = (n) => 'brand-' + n.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const brands = s.brandsOnMenu.map((b, i) => {
-    const prods = s.products.filter((p) => p.brand === b.name);
-    const ph = brandPhoto[b.name] || (prods[0] && prods[0].photo);
-    return `<li class="s-brand glass glass--lit glass--lift" id="${escA(brandId(b.name))}" data-reveal style="--i:${i}">
-<div class="s-brand__cut" aria-hidden="true">${ph ? photo(ctx, ph, { alt: '', cls: 'cut', sizes: '(max-width: 760px) 32vw, (min-width: 1024px) 260px, 44vw' }) : ''}</div>
-<div class="s-brand__body">
-<p class="kicker">Brand</p>
-<h3 class="s-brand__name">${esc(b.name)}</h3>
-<ul class="s-brand__items" role="list">${prods.map((p) => `<li><a class="link-arrow" href="#${escA(p.category)}">${esc(p.name)}</a> <span class="s-brand__price">${esc(p.price)}</span></li>`).join('')}</ul>
-</div>
-</li>`;
-  }).join('\n');
-
-  const allTiles = s.categories.map((c, i) => `<li data-reveal style="--i:${i}"><a class="s-tile glass glass--lift"${linkAttrs(catPath(c))}>
-<span class="s-tile__art" aria-hidden="true">${gimg(ART[c.slug], { alt: '', cls: 's-tile__img screen', sizes: '(min-width: 1024px) 240px, 45vw' })}</span>
-<span class="s-tile__t">${esc(c.label)}</span>${arrow()}
-</a></li>`).join('\n') + `\n<li data-reveal style="--i:${s.categories.length}"><a class="s-tile s-tile--deals glass glass--sun glass--lift"${linkAttrs(DEALS)}>
-<span class="s-tile__art" aria-hidden="true">${gimg('g-jars', { alt: '', cls: 's-tile__img screen', sizes: '(min-width: 1024px) 240px, 45vw' })}</span>
-<span class="s-tile__t">Deals</span>${arrow()}
-</a></li>`;
-
+  const brands = m.brands.map((b) => `<li id="brand-${escA(b.slug)}"><a class="m-brand"${linkAttrs(SHOP + '?brand=' + b.slug, { 'data-brand-link': b.slug })}><span class="m-brand__n">${esc(b.name)}</span><span class="m-brand__c">${plural(m.products.filter((p) => p.brand === b.slug).length, 'product')}</span></a></li>`).join('');
   const main = `
-<section class="band band--lit s-hero" aria-labelledby="s-menu-h">
-<div class="band__clip" aria-hidden="true"><span class="s-hero__pool"></span><span class="s-hero__beam"></span><span class="grain"></span></div>
-<div class="wrap wrap--wide s-hero__in">
-<div class="s-hero__text">
-${crumbsHtml(crumbs)}
-<p class="kicker">${esc(s.region)}</p>
-<h1 class="s-pill" id="s-menu-h">Menu</h1>
-<p class="lede s-hero__lede">${esc(s.tagline.lines[0])} ${esc(s.tagline.lines[1])} <span class="s-hero__fast">${esc(s.tagline.lines[2])}</span></p>
-${demoForm({ id: 's-menu-search', fields: ['Search the menu'], button: 'Search', cls: 's-search' })}
-<nav class="s-catnav" id="categories" aria-label="Menu categories"><ul class="s-chips" role="list">${chips}</ul></nav>
-<p class="s-note">${esc(SAMPLE_NOTE)}</p>
-</div>
-</div>
-<div class="s-hero__cut protrude" aria-hidden="true"><div class="s-hero__float" data-depth="0.08">${photo(ctx, 'crescendo-jar.webp', { alt: '', cls: 'cut', eager: true, sizes: '(max-width: 760px) 140px, (min-width: 1024px) 440px, 42vw' })}</div></div>
-</section>
-
-<section class="band band--void s-menu" aria-label="Menu categories">
-<div class="band__clip" aria-hidden="true"><span class="s-menu__pool"></span></div>
+${orderBar(ctx)}
+<section class="band band--lit m-top" aria-labelledby="m-menu-h">
 <div class="wrap wrap--wide">
-${sections}
+<h1 class="sr-only" id="m-menu-h">Menu</h1>
+${announcement(ctx)}
+${banner(slides(ctx))}
+${catTiles(ctx)}
 </div>
 </section>
 
-<section class="band band--beam s-brands" aria-labelledby="s-brands-h">
-<div class="band__clip" aria-hidden="true"><span class="s-brands__pool"></span><span class="grain"></span></div>
+<div class="band band--void m-main" data-menu data-menu-home>
 <div class="wrap wrap--wide">
-<header class="s-band-head" data-reveal><p class="kicker">Brands</p><h2 class="display" id="s-brands-h">Brands on the <span class="accent">menu</span></h2></header>
-<ul class="s-brands__list" role="list">
-${brands}
-</ul>
-</div>
+${toolbar()}
+<a class="m-perks"${linkAttrs(REWARDS + '#join')}>${icon('gift')}<span class="m-perks__t">${esc(s.referral.title)}</span><span class="m-perks__go">${esc(s.referral.button)}${icon('arrow')}</span></a>
+${results(ctx, m.products, { home: true })}
+<div data-sections>
+${row(ctx, { id: 'recommended', title: 'Recommended', line: 'A first look at every part of the menu.', items: m.featured })}
+${s.categories.map((c) => row(ctx, { id: c.slug, title: c.plural, line: esc(GUIDE[c.slug].line), all: catPath(c), items: m.inCat(c.slug) })).join('\n')}
+<section class="m-sec" aria-labelledby="m-h-brands">
+<header class="m-sec__head"><div class="m-sec__t"><h2 class="m-sec__h" id="m-h-brands">Brands</h2></div></header>
+<ul class="m-brands" role="list">${brands}</ul>
 </section>
-
-<section class="band band--void s-all" aria-labelledby="s-all-h">
-<div class="wrap wrap--wide">
-<h2 class="s-pill s-pill--ghost" id="s-all-h">See all categories</h2>
-<ul class="s-all__list" role="list">
-${allTiles}
-</ul>
-<p class="s-note s-all__note">${esc(SAMPLE_NOTE)}</p>
 </div>
-</section>`;
+<p class="s-note m-note">${esc(SAMPLE_NOTE)}</p>
+</div>
+</div>
+${filterPanel(ctx, m.products)}`;
 
   const plurals = joinList(s.categories.map((c) => c.plural));
   const description = `Shop the ${s.name} menu: ${plurals}, with ${joinList(s.brandsOnMenu.map((b) => b.name))}. Weed delivery at your door in the ${s.region}, ${s.tagline.lines[2]}.`;
-  return out(ctx, { path, name: 'Menu', description, main, crumbs, bodyClass: 's-page--menu' });
+  return out(ctx, { path: SHOP, name: 'Menu', description, main, crumbs, bodyClass: 'm-page m-page--home' });
 }
 
 // ---------- /shop/<category>/ ----------
@@ -255,41 +174,18 @@ function lawSource(src) {
 
 function categoryPage(ctx, c) {
   const s = ctx.site;
+  const m = menuOf(ctx);
   const path = catPath(c);
   const g = GUIDE[c.slug];
   const crumbs = [['/', 'Home'], [SHOP, 'Shop'], [path, c.label]];
-  const prods = s.products.filter((p) => p.category === c.slug);
-  const top = (s.topProducts.links || []).find((l) => l.href === path);
-  const cutFile = c.slug === 'flower' ? 'crescendo-jar.webp' : c.slug === 'pre-rolls' ? 'high-90s-preroll-pack.webp' : '';
-
-  const productsBand = prods.length
-    ? `<section class="band band--void s-onmenu" aria-labelledby="s-onmenu-h">
-<div class="wrap wrap--wide">
-<header class="s-band-head" data-reveal><p class="kicker">On the menu</p><h2 class="display" id="s-onmenu-h">${esc(c.plural)}</h2></header>
-<ul class="s-grid" role="list">
-${prods.map((p, i) => pcard(ctx, p, i)).join('\n')}
-</ul>
-<p class="s-note">${esc(SAMPLE_NOTE)}</p>
-<p class="btn-row"><a class="btn btn--glass"${linkAttrs(SHOP + '#' + c.slug)}>Back to the menu ${arrow()}</a></p>
-</div>
-</section>`
-    : `<section class="band band--void s-onmenu" aria-labelledby="s-onmenu-h">
-<div class="wrap wrap--wide">
-<div class="s-empty glass glass--lit" data-reveal>
-<p class="kicker">On the menu</p>
-<h2 class="display s-empty__h" id="s-onmenu-h">${esc(c.plural)}</h2>
-<p class="s-empty__line">${esc(EMPTY_LINE)}</p>
-<p class="s-note">${esc(SAMPLE_NOTE)}</p>
-<p class="btn-row"><a class="btn btn--sun"${linkAttrs(SHOP)}>See the menu ${arrow()}</a></p>
-</div>
-</div>
-</section>`;
+  const prods = m.inCat(c.slug);
+  const subs = m.subsOf(c.slug).filter(([k]) => prods.some((p) => p.sub.includes(k)));
 
   let lawBand = '';
   if (c.slug === 'medical') {
     const law = s.caLaw;
     const facts = law.facts.filter((f) => /medicinal/i.test(f.text)).concat(law.mmic || []);
-    lawBand = `<section class="band band--void s-law" aria-labelledby="s-law-h">
+    lawBand = `<section class="band band--void s-law" id="rules" aria-labelledby="s-law-h">
 <div class="band__clip" aria-hidden="true"><span class="s-law__pool"></span></div>
 <div class="wrap">
 <header class="s-band-head" data-reveal><p class="kicker">California law</p><h2 class="display" id="s-law-h">Medicinal <span class="accent">rules</span></h2></header>
@@ -305,25 +201,28 @@ ${facts.map((f, i) => `<li class="s-law__item glass glass--strong" data-reveal s
   const dealsF = feature(ctx, DEALS);
   const areasF = feature(ctx, STATE);
   const main = `
-<section class="band band--lit s-cathero s-cathero--${escA(c.slug)}" aria-labelledby="s-cat-h">
-<div class="band__clip" aria-hidden="true">
-<div class="s-cathero__art" data-depth="0.1">${gimg(ART[c.slug], { alt: '', cls: 's-cathero__img screen', eager: true, sizes: '(min-width: 1024px) 64vw, 100vw' })}</div>
-<span class="s-cathero__scrim"></span><span class="grain"></span>
-</div>
-<div class="wrap wrap--wide s-cathero__in">
+${orderBar(ctx)}
+<section class="band band--lit m-top m-top--cat" aria-labelledby="m-cat-h">
+<div class="band__clip" aria-hidden="true"><span class="m-top__art">${gimg(ART[c.slug], { alt: '', cls: 'm-top__img', sizes: '(max-width: 760px) 58vw, (max-width: 1023px) 46vw, 820px', eager: true })}</span></div>
+<div class="wrap wrap--wide">
+${catPills(ctx, c.slug)}
 ${crumbsHtml(crumbs)}
-<p class="kicker">${esc(top ? top.label : 'Shop by category')}</p>
-<h1 class="display s-cathero__h" id="s-cat-h">${esc(c.plural)}</h1>
-<p class="lede s-cathero__lede">${esc(g.lede)}</p>
-<div class="btn-row">
-<a class="btn btn--sun"${linkAttrs(SHOP + '#' + c.slug)}>Shop the menu ${arrow()}</a>
-<a class="btn btn--ghost"${linkAttrs(DEALS)}>Deals</a>
+<h1 class="display m-top__h" id="m-cat-h">${esc(c.plural)}</h1>
+<p class="m-top__line"><span class="m-top__say">${esc(g.line)}</span> <a${linkAttrs('#guide')}>${esc(g.h)}</a>${c.slug === 'medical' ? ` <a${linkAttrs('#rules')}>California rules</a>` : ''}</p>
+${subs.length > 1 ? `<ul class="m-subs" role="list" aria-label="Formats"><li><a class="chip"${linkAttrs(path, { 'data-sub-link': 'all', 'aria-current': 'true' })}>All ${esc(c.plural.toLowerCase())}</a></li>${subs.map(([k, l]) => `<li><a class="chip"${linkAttrs(path + '?sub=' + k, { 'data-sub-link': k })}>${esc(l)}</a></li>`).join('')}</ul>` : ''}
 </div>
-</div>
-${cutFile ? `<div class="s-cathero__cut protrude" aria-hidden="true"><div data-depth="0.06">${photo(ctx, cutFile, { alt: '', cls: 'cut', sizes: '(max-width: 760px) 112px, (min-width: 1024px) 360px, 38vw' })}</div></div>` : ''}
 </section>
 
-<section class="band band--void s-guide${cutFile ? ' s-after-cut' : ''}" aria-labelledby="s-guide-h">
+<div class="band band--void m-main" data-menu>
+<div class="wrap wrap--wide">
+${toolbar({ thc: c.slug !== 'medical' })}
+${results(ctx, prods)}
+<p class="s-note m-note">${esc(SAMPLE_NOTE)}</p>
+</div>
+</div>
+${filterPanel(ctx, prods, { cat: c })}
+
+<section class="band band--void s-guide" id="guide" aria-labelledby="s-guide-h">
 <div class="band__clip" aria-hidden="true"><span class="s-guide__pool"></span></div>
 <div class="wrap wrap--wide s-guide__in">
 <div class="s-guide__text" data-reveal>
@@ -341,7 +240,6 @@ ${hoursFacts(s)}
 </div>
 </section>
 
-${productsBand}
 ${lawBand}
 
 <section class="band band--void s-more" aria-labelledby="s-more-h">
@@ -355,83 +253,116 @@ ${areasF ? `<a class="s-more__card glass glass--lit glass--lift" data-reveal sty
 </div>
 </section>`;
 
-  const prodLine = prods.length ? `: ${joinList(prods.map((p) => `${p.name} (${p.price})`))}` : '';
   const description = c.slug === 'medical'
     ? `${c.label} on the ${s.name} menu, with California's rules for medicinal cannabis and the MMIC card, each with its official source. Not legal advice.`
-    : `${c.plural} on the ${s.name} menu${prodLine}, with a short guide to the format. Weed delivery at your door in the ${s.region}.`;
-  return out(ctx, { path, name: c.plural, description, main, crumbs, bodyClass: `s-page--cat s-page--cat-${c.slug}` });
+    : `${c.plural} on the ${s.name} menu: ${joinList(subs.map(([, l]) => l.toLowerCase()))}, with a short guide to the format. Weed delivery at your door in the ${s.region}.`;
+  return out(ctx, { path, name: c.plural, description, main, crumbs, bodyClass: `m-page m-page--cat m-page--${c.slug}` });
+}
+
+// ---------- /shop/<category>/<product>/ ----------
+// what is real and what is a placeholder on this product, in one line
+function originNote(p) {
+  if (p.sample) return 'Sample product: its name, price, THC and CBD are placeholders.';
+  if (p.from === 'mockup-photo') return 'Pack photo from the brand mockup. The price is a placeholder.';
+  return `Name, photo, price and deal from the brand mockup${p.profile.length ? '; THC and CBD as printed on the label' : ''}.`;
+}
+
+function productPage(ctx, p) {
+  const s = ctx.site;
+  const m = menuOf(ctx);
+  const c = p.cat;
+  const crumbs = [['/', 'Home'], [SHOP, 'Shop'], [catPath(c), c.label], [p.href, p.name]];
+  const deal = s.deals.find((d) => d.id === p.deal);
+  const sameBrand = m.products.filter((x) => x.brand === p.brand && x.id !== p.id);
+  const sameCat = m.inCat(c.slug).filter((x) => x.id !== p.id);
+  const more = sameBrand.length >= 4
+    ? { title: `More from ${p.brandName}`, all: SHOP + '?brand=' + p.brand, allOf: p.brandName, items: [...sameBrand.filter((x) => x.category === p.category), ...sameBrand.filter((x) => x.category !== p.category)].slice(0, 10) }
+    : { title: `More ${c.plural.toLowerCase()}`, all: catPath(c), items: sameCat.slice(0, 10) };
+  const main = `
+${orderBar(ctx)}
+<section class="band band--lit m-top m-top--prod" aria-labelledby="m-prod-h">
+<div class="wrap wrap--wide">
+<a class="m-back"${linkAttrs(catPath(c))}>${icon('back')}Back to ${esc(c.plural.toLowerCase())}</a>
+<div class="m-prod">
+<div class="m-prod__media">
+<p class="m-card__tags">${saleTag(p)}</p>
+${pimg(ctx, p, { cls: 'm-prod__img', eager: true, sizes: '(max-width: 900px) 92vw, 620px', alt: p.sample ? `Drawn sample pack: ${p.brandName} ${p.name}` : null })}
+<button class="m-zoombtn" type="button" data-open="m-zoom">${icon('zoom')}<span class="sr-only">Enlarge the picture</span></button>
+</div>
+<div class="m-prod__info">
+<p class="m-prod__brand"><a${linkAttrs(SHOP + '?brand=' + p.brand)}>${esc(p.brandName)}</a></p>
+<h1 class="display m-prod__h" id="m-prod-h">${esc(p.name)}</h1>
+${p.profile.length || p.type ? `<div class="m-prod__facts">${p.profile.length ? `<span class="m-prod__k">Cannabinoid profile</span>${p.profile.map(([k, v]) => `<span class="m-tag">${k} <strong>${v}</strong></span>`).join('')}` : ''}${typeTag(p)}</div>` : ''}
+<p class="m-prod__desc">${esc(p.desc)}</p>
+<div class="m-buy" data-buy data-price="${p.price}">
+<p class="m-buy__price">${priceHtml(p)} <span class="m-buy__unit">${esc(p.unit)}</span></p>
+${deal ? `<p class="m-buy__deal">${icon('tag')}${esc(dealWords(ctx, deal))}</p>` : ''}
+<div class="m-buy__row">${stepper('m-step--lg', 'Quantity')}<button class="btn btn--sun m-buy__add" type="button" data-add="${escA(p.id)}" data-name="${escA(p.name)}">${icon('cart')}<span data-add-label>Add to cart</span></button></div>
+<p class="m-buy__sum" data-buy-sum role="status">1 unit x ${money(p.price)} = ${money(p.price)}</p>
+</div>
+<dl class="m-prod__dl"><div><dt>Category</dt><dd><a${linkAttrs(catPath(c))}>${esc(c.label)}</a></dd></div><div><dt>Format</dt><dd>${p.sub.map((k, i) => `<a${linkAttrs(catPath(c) + '?sub=' + k)}>${esc(p.subLabels[i])}</a>`).join(', ')}</dd></div></dl>
+<p class="s-note">${esc(originNote(p))}</p>
+</div>
+</div>
+</div>
+</section>
+<dialog class="m-panel m-panel--zoom" id="m-zoom" aria-label="${escA(p.name)}"><button class="m-x" type="button" data-close>${icon('close')}<span class="sr-only">Close the picture</span></button>${pimg(ctx, p, { sizes: '(max-width: 1200px) 96vw, 1160px', alt: '' })}</dialog>
+
+<div class="band band--void m-main m-main--more">
+<div class="wrap wrap--wide">
+${row(ctx, more)}
+</div>
+</div>`;
+  const title = p.sample ? `${p.name}, ${p.brandName}` : `${p.brandName} ${p.name}`;
+  const description = `${title} on the ${s.name} menu: ${p.desc}${p.sample ? ' Sample product with placeholder numbers.' : ''}`;
+  return out(ctx, { path: p.href, name: title, description, main, crumbs, bodyClass: 'm-page m-page--prod' });
 }
 
 // ---------- /dispensaries/california/deals/ ----------
-function dealArt(ctx, d) {
-  if (d.id === 'crescendo-10') return `<span class="s-deal__cut">${photo(ctx, 'crescendo-jar.webp', { alt: '', cls: 'cut', sizes: '(max-width: 760px) 44vw, (min-width: 1024px) 260px, 50vw' })}</span>`;
-  const id = /pre-?roll/i.test(d.what) ? 'g-prerolls' : 'g-bud-key';
-  return gimg(id, { alt: '', cls: 's-deal__img screen', sizes: '(max-width: 760px) 92vw, (min-width: 1024px) 400px, 90vw' });
-}
-
 function dealsPage(ctx) {
   const s = ctx.site;
+  const m = menuOf(ctx);
   const path = DEALS;
   const crumbs = [['/', 'Home'], [AREAS_HUB, 'Delivery areas'], [STATE, 'California'], [DEALS, 'Deals']];
   const fc = s.firstCustomer;
   const ref = s.referral;
-  const cards = s.deals.map((d, i) => {
-    const ember = false; // every deal card shares one look (operator, 2026-10-30)
-    return `<li class="s-deal glass glass--sun glass--lit glass--lift" data-reveal style="--i:${i}">
-<div class="s-deal__art" aria-hidden="true">${dealArt(ctx, d)}</div>
-<h3 class="s-deal__h">${d.brandLine ? `<span class="s-deal__brand">${esc(d.brandLine)}</span> ` : ''}<span class="s-deal__ticket${ember ? ' s-deal__ticket--ember' : ''}"><span class="s-deal__big">${esc(d.big)}</span>${d.small ? ` <span class="s-deal__small">${esc(d.small)}</span>` : ''}</span> <span class="s-deal__what">${esc(d.what)}</span></h3>
-<a class="btn btn--sun s-deal__cta"${linkAttrs(SHOP)}>Shop deals ${arrow()}</a>
-</li>`;
-  }).join('\n');
+  const ART_SIZES = '(max-width: 760px) 46vw, (max-width: 1199px) 50vw, 260px';
+  const pic = (id) => gimg(id, { alt: '', cls: 'm-deal__img', sizes: ART_SIZES, eager: true });
+  const art = { 'flower-25': () => pic('g-bud-key'), 'crescendo-10': () => jar(ctx, ART_SIZES, true), 'prerolls-25': () => pic('g-prerolls') };
+  // every deal card shares one look (operator, 2026-10-30)
+  const dealCard = ({ href, pict, kind, title, go }) => `<li><a class="m-deal"${linkAttrs(href)}><span class="m-deal__art" aria-hidden="true">${pict}</span><span class="m-deal__k">${esc(kind)}</span><span class="m-deal__t">${esc(title)}</span><span class="m-deal__go">${esc(go)}${icon('arrow')}</span></a></li>`;
+  const cards = [
+    ...s.deals.map((d) => dealCard({ href: dealHref(ctx, d), pict: art[d.id](), kind: 'Menu deal', title: `${d.big} ${d.what}`, go: 'Shop now' })),
+    dealCard({ href: REWARDS + '#first-customer', pict: pic('g-gold-dust'), kind: fc.sub, title: fc.title, go: 'Get the offer' }),
+    dealCard({ href: REWARDS + '#join', pict: pic('g-jars'), kind: 'Refer a friend', title: ref.title.replace(/^Refer a friend, g/, 'G'), go: ref.button }),
+  ].join('\n');
+  const onSale = m.products.filter((p) => p.percent);
+  const mix = s.categories.flatMap((c) => onSale.filter((p) => p.category === c.slug).slice(0, 6));
 
   const main = `
-<section class="band band--lit s-dhero" aria-labelledby="s-deals-h">
-<div class="band__clip" aria-hidden="true">
-<div class="s-dhero__art" data-depth="0.1">${gimg('g-jars', { alt: '', cls: 's-dhero__img screen', eager: true, sizes: '(min-width: 1024px) 60vw, 100vw' })}</div>
-<span class="s-dhero__scrim"></span><span class="grain"></span>
-</div>
-<div class="wrap wrap--wide s-dhero__in">
-${crumbsHtml(crumbs)}
-<p class="kicker">${esc(ctx.ia.promo.text)}</p>
-<h1 class="display display--mega s-dhero__h" id="s-deals-h">Deals</h1>
-<p class="lede s-dhero__lede">Deals on the ${esc(s.name)} menu, plus the first-customer and refer-a-friend offers.</p>
-<div class="btn-row"><a class="btn btn--sun"${linkAttrs(SHOP)}>Shop deals ${arrow()}</a><a class="btn btn--ghost"${linkAttrs(REWARDS)}>Rewards</a></div>
-</div>
-</section>
-
-<section class="band band--void s-deals" aria-labelledby="s-deals-list-h">
-<div class="band__clip" aria-hidden="true"><span class="s-deals__pool"></span></div>
+${orderBar(ctx)}
+<section class="band band--lit m-top m-top--deals" aria-labelledby="m-deals-h">
 <div class="wrap wrap--wide">
-<header class="s-band-head" data-reveal><p class="kicker">${esc(s.name)} deals</p><h2 class="display" id="s-deals-list-h">Deals on the <span class="accent">menu</span></h2></header>
-<ul class="s-deals__list" role="list">
+${catPills(ctx, 'deals')}
+<a class="m-back"${linkAttrs(SHOP)}>${icon('back')}Back to the menu</a>
+<h1 class="display m-top__h" id="m-deals-h">Deals</h1>
+<p class="m-top__line">Deals on the ${esc(s.name)} menu, plus the first-customer and refer-a-friend offers.</p>
+<ul class="m-deals" role="list">
 ${cards}
 </ul>
-<p class="s-note">Deals as shown in the brand mockup.</p>
+<p class="s-note m-note">Deals as shown in the brand mockup.</p>
 </div>
 </section>
 
-<section class="band band--void s-offers" aria-labelledby="s-offers-h">
+<div class="band band--void m-main m-main--more">
 <div class="wrap wrap--wide">
-<header class="s-band-head" data-reveal><p class="kicker">Offers</p><h2 class="display" id="s-offers-h">More <span class="accent--rose accent">offers</span></h2></header>
-<div class="s-offers__grid">
-<article class="s-offer glass glass--sun glass--lit glass--lift" data-reveal>
-<p class="kicker">${esc(fc.sub)}</p>
-<h3 class="display s-offer__h">${esc(fc.title)}</h3>
-<p class="btn-row"><a class="btn btn--sun"${linkAttrs(REWARDS + '#first-customer')}>Get the offer ${arrow()}</a></p>
-</article>
-<article class="s-offer s-offer--rose glass glass--rose glass--lit glass--lift" data-reveal style="--i:1">
-<p class="kicker">Refer a friend</p>
-<h3 class="display s-offer__h">${ref.titleLines.map((l) => `<span>${esc(l)}</span>`).join(' ')}</h3>
-<p class="btn-row"><a class="btn btn--glass"${linkAttrs(REWARDS + '#join')}>${esc(ref.button)} ${arrow()}</a></p>
-</article>
+${row(ctx, { id: 'on-sale', title: 'On sale', line: plural(onSale.length, 'product') + ' with a deal on them.', all: SHOP + '?sale=1', allOf: 'products on sale', items: mix })}
+<p class="s-note m-note">${esc(SAMPLE_NOTE)}</p>
 </div>
-<p class="btn-row s-offers__cta"><a class="btn btn--sun"${linkAttrs(SHOP)}>Shop deals ${arrow()}</a><a class="btn btn--ghost"${linkAttrs(STATE)}>${esc(s.deliveryAreas.title)}</a></p>
-</div>
-</section>`;
+</div>`;
 
-  const dealWords = s.deals.map((d) => [d.brandLine, d.big, d.small, d.what].filter(Boolean).join(' '));
-  const description = `${s.name} deals: ${joinList(dealWords)}. Plus ${fc.title.replace(/^Get /, '')} for first customers, and ${ref.title.charAt(0).toLowerCase() + ref.title.slice(1)}.`;
-  return out(ctx, { path, name: 'Deals', description, main, crumbs, bodyClass: 's-page--deals' });
+  const description = `${s.name} deals: ${joinList(s.deals.map((d) => dealWords(ctx, d)))}. Plus ${fc.title.replace(/^Get /, '')} for first customers, and ${ref.title.charAt(0).toLowerCase() + ref.title.slice(1)}.`;
+  return out(ctx, { path, name: 'Deals', description, main, crumbs, bodyClass: 'm-page m-page--deals' });
 }
 
 // ---------- /rewards/ ----------
@@ -504,6 +435,7 @@ export async function render(ctx) {
   return [
     menuPage(ctx),
     ...ctx.site.categories.map((c) => categoryPage(ctx, c)),
+    ...menuOf(ctx).products.map((p) => productPage(ctx, p)),
     dealsPage(ctx),
     rewardsPage(ctx),
   ];

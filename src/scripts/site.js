@@ -399,6 +399,7 @@
     e.preventDefault();
     showToast(t.getAttribute('data-demo-add') || 'Preview menu: ordering connects at launch.');
   });
+  doc.addEventListener('hg-toast', function (e) { if (e.detail) showToast(String(e.detail)); }); /* menu.js */
 
   /* ---------------- decorative background video: a visible pause / play toggle (WCAG 2.2.2) ----------------
      Every muted autoplay loop gets one real button in the corner of its band. Under reduced motion the video is

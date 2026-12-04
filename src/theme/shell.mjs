@@ -7,13 +7,13 @@
 //     jsonld     array of objects -> <script type="application/ld+json">
 //     bodyClass  extra body classes; "header-over" lets the main bar float over the first band (transparent until
 //                the page scrolls; give that band top padding >= var(--header-main-h))
-//     scripts    extra script file names under /assets/js/ (site.js is always loaded)
+//     scripts    extra script file names under /assets/js/ (site.js and menu.js are always loaded)
 //     preload    [{ href, as, type, media, imagesrcset, imagesizes, fetchpriority }] -> <link rel="preload">
 // Every word in the chrome comes from ctx.site / ctx.ia (the brand's own) except neutral glue (Menu, Close menu, the
 // gate's question and buttons). No licence number is ever rendered.
 import { esc, escA, attrs, href, linkAttrs, gimg, areas } from './util.mjs';
 
-export const CSS_ORDER = ['fonts', 'tokens', 'base', 'components', 'motion', 'shell', 'home', 'shop', 'hubs', 'pages', 'mobile', 'fix'];
+export const CSS_ORDER = ['fonts', 'tokens', 'base', 'components', 'motion', 'shell', 'home', 'shop', 'menu', 'hubs', 'pages', 'mobile', 'fix'];
 
 const ICON = {
   ext: '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
@@ -31,6 +31,20 @@ const ICON = {
   tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
   id: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.2"/><path d="M14 10h4M14 14h4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  /* the menu (menu.mjs, the cart and search panels below) */
+  minus: '<path d="M5 12h14"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.7v.1"/>',
+  back: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+  left: '<path d="m15 6-6 6 6 6"/>',
+  right: '<path d="m9 6 6 6-6 6"/>',
+  filter: '<path d="M4 7h9"/><path d="M19 7h1"/><circle cx="16" cy="7" r="2.4"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="8" cy="17" r="2.4"/>',
+  zoom: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M11 8v6M8 11h6"/>',
+  trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>',
+  /* product types, told apart by shape: sun = sativa, moon = indica, half and half = hybrid */
+  sativa: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/>',
+  indica: '<path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z"/>',
+  hybrid: '<circle cx="12" cy="12" r="8.2"/><path d="M12 3.8v16.4a8.2 8.2 0 0 0 0-16.4Z" fill="currentColor"/>',
   gift: '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1Z"/>',
 };
 export const icon = (name, cls = '') => `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[name] || ''}</svg>`;
@@ -90,13 +104,14 @@ function megaOwnsPath(ctx, it, path) {
 
 function navHtml(ctx, path) {
   const { nav, cta, utility: u, promo } = ctx.ia;
+  const owner = nav.find((it) => !it.mega && path.startsWith(it.href)); // every page under /shop/ belongs to "Shop"
   const items = nav.map((it) => {
     if (!it.mega) {
-      return `<li class="nav__item"><a class="nav__link"${linkAttrs(it.href)}${cur(it.href, path)}><span>${esc(it.label)}</span></a></li>`;
+      return `<li class="nav__item${it === owner ? ' is-current' : ''}"><a class="nav__link"${linkAttrs(it.href)}${cur(it.href, path)}><span>${esc(it.label)}</span></a></li>`;
     }
     const id = 'mega-' + it.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const n = it.mega.reduce((s, g) => s + (g.areas ? 2 : 1), 0);
-    return `<li class="nav__item has-mega${megaOwnsPath(ctx, it, path) ? ' is-current' : ''}" data-mega>
+    return `<li class="nav__item has-mega${!owner && megaOwnsPath(ctx, it, path) ? ' is-current' : ''}" data-mega>
 <button class="nav__link nav__trigger" type="button" aria-expanded="false" aria-controls="${id}"><span>${esc(it.label)}</span>${icon('chev', 'ico--chev')}</button>
 <div class="mega" id="${id}" data-mega-panel>
 <div class="mega__panel glass glass--lit wrap wrap--wide">
@@ -128,9 +143,9 @@ function headerHtml(ctx, path) {
 <a class="brand"${linkAttrs('/')}${path === '/' ? ' aria-current="page"' : ''}>${logoImg(ctx.site.name, 'brand__logo', '(max-width: 379.98px) 73px, (max-width: 767.98px) 81px, 94px', true)}</a>
 ${navHtml(ctx, path)}
 <div class="header-tools">
-<a class="header-tool"${linkAttrs('/shop/', { title: 'Search the menu' })}>${icon('search')}<span class="sr-only">Search the menu</span></a>
+<a class="header-tool header-tool--search"${linkAttrs('/shop/', { title: 'Search the menu', 'data-open': 'm-search' })}>${icon('search')}<span class="sr-only">Search the menu</span></a>
 <a class="header-tool header-tool--account"${linkAttrs('/rewards/#join', { title: 'My account' })}>${icon('user')}<span class="sr-only">My account</span></a>
-<a class="header-tool"${linkAttrs('/shop/', { title: 'Cart' })}>${icon('cart')}<span class="sr-only">Cart</span></a>
+<a class="header-tool header-tool--cart"${linkAttrs('/shop/', { title: 'Cart', 'data-open': 'm-cart' })}>${icon('cart')}<span class="sr-only">Cart</span><span class="m-badge" data-cart-count hidden></span></a>
 <a class="btn btn--sun btn--sm header-cta"${linkAttrs(cta.href)}>${esc(cta.label)}</a>
 <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" data-nav-toggle>${icon('menu')}<span class="sr-only">Open menu</span></button>
 </div>
@@ -200,6 +215,41 @@ ${logoImg('', 'age-gate__logo', '220px')}
 </div>`;
 }
 
+// ---------- cart (a panel from the right) and search (a panel from the top), on every page. menu.js opens them from the
+// header; without JS those two links simply lead to the menu. Both read their products from the menu page itself, so
+// nothing is stored twice; the cart keeps only product ids and quantities in this browser. Nothing is ever ordered. ----------
+export const CART_NOTE = 'This preview cart is not connected yet, so nothing is ordered.';
+export const stepper = (cls, what) => `<div class="m-step ${cls}" role="group" aria-label="${escA(what)}"><button type="button" class="m-step__b" data-qty="-1">${icon('minus')}<span class="sr-only">One less</span></button><output class="m-step__n" data-qty-n>1</output><button type="button" class="m-step__b" data-qty="1">${icon('plus')}<span class="sr-only">One more</span></button></div>`;
+function panelsHtml() {
+  return `<dialog class="m-panel m-panel--right" id="m-cart" aria-labelledby="m-cart-h" data-cart>
+<div class="m-panel__head"><h2 class="m-panel__h" id="m-cart-h">Your cart</h2><button class="m-x" type="button" data-close>${icon('close')}<span class="sr-only">Close cart</span></button></div>
+<div class="m-panel__body">
+<p class="m-cart__order" data-order-line hidden></p>
+<p class="m-cart__empty" data-cart-empty>Your cart is empty.</p>
+<ul class="m-lines" role="list" data-cart-lines></ul>
+<section class="m-cart__sale" aria-labelledby="m-sale-h" data-cart-sale hidden><h3 class="m-cart__sale-h" id="m-sale-h">On sale</h3><ul class="m-lines" role="list" data-cart-sale-list></ul></section>
+</div>
+<div class="m-panel__foot">
+<p class="m-cart__save" data-cart-save hidden><span>You save</span><strong></strong></p>
+<p class="m-cart__sum"><span>Subtotal</span><strong data-cart-sum>$0.00</strong></p>
+<button class="btn btn--sun m-cart__go" type="button" data-checkout data-note="${escA(CART_NOTE)}">Checkout</button>
+<p class="m-cart__note" role="status" data-checkout-note></p>
+</div>
+</dialog>
+<template id="m-line-t"><li class="m-line"><span class="m-line__img"><img alt="" width="1200" height="1000"></span><div class="m-line__t"><p class="m-line__brand"></p><p class="m-line__name"><a></a></p><p class="m-line__unit"></p></div><p class="m-line__price"><strong></strong> <s></s></p><div class="m-line__act">${stepper('m-step--sm', 'Quantity')}<button type="button" class="m-line__rm" data-remove>${icon('trash')}<span class="sr-only">Remove</span></button></div><button type="button" class="btn btn--glass btn--sm m-line__add" data-line-add>Add</button></li></template>
+<dialog class="m-panel m-panel--top" id="m-search" aria-labelledby="m-search-h" data-search>
+<h2 class="sr-only" id="m-search-h">Search the menu</h2>
+<form class="m-search" action="/shop/" method="get" role="search" data-search-form>
+${icon('search', 'm-search__ico')}<label class="sr-only" for="m-search-q">Search the menu</label><input class="m-search__q" id="m-search-q" name="q" type="search" placeholder="Search the menu" autocomplete="off" enterkeyhint="search">
+<button class="btn btn--sun btn--sm m-search__go" type="submit">Search</button>
+<button class="m-x" type="button" data-close>${icon('close')}<span class="sr-only">Close search</span></button>
+</form>
+<p class="m-search__msg" role="status" data-search-msg></p>
+<ul class="m-hits" role="list" data-search-hits></ul>
+</dialog>
+<template id="m-hit-t"><li><a class="m-hit"><span class="m-hit__img"><img alt="" width="1200" height="1000"></span><span class="m-hit__t"><span class="m-hit__brand"></span><span class="m-hit__name"></span></span><span class="m-hit__price"></span></a></li></template>`;
+}
+
 export function page({ ctx, path, title, description, canonical, og = {}, jsonld = [], bodyClass = '', main, crumbs, heroCrumbs = false, scripts = [], preload = [] }) {
   const css = (ctx.cssFiles || []).map((f) => `<link rel="stylesheet" href="/assets/css/${f}.css">`).join('\n');
   const ld = (jsonld || []).map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n');
@@ -236,8 +286,10 @@ ${main}
 </main>
 ${footerHtml(ctx)}
 </div>
+${panelsHtml()}
 ${gateHtml(ctx)}
 <script src="/assets/js/site.js" defer></script>
+<script src="/assets/js/menu.js" defer></script>
 ${scripts.map((s) => `<script src="/assets/js/${s}" defer></script>`).join('\n')}
 </body>
 </html>`;

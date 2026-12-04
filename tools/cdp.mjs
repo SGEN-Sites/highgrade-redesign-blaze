@@ -4,7 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
-export const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+// SR_CHROME overrides the browser path; otherwise the usual install location of each system
+export const CHROME = process.env.SR_CHROME
+  || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    : process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+      : '/usr/bin/google-chrome');
 
 // Network guard (BUILD-CONTRACT 4.17.13): browser checks never touch the network. Every Chrome launch from tools/
 // (this file, tools/cdp-realsb.mjs, tools/serve.mjs --open) maps every host to NOTFOUND except localhost, 127.0.0.1

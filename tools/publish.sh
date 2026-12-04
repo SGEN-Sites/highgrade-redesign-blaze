@@ -6,8 +6,8 @@
 # on an unprefixed reference), secret scan and residue scan of BOTH public copies (all fail closed).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-REPO_URL="https://github.com/mikko-creator/highgrade-redesign.git"
-PREFIX="/highgrade-redesign"
+REPO_URL="https://github.com/SGEN-Sites/highgrade-redesign-blaze.git"
+PREFIX="/highgrade-redesign-blaze"
 KEYS="${KEYS_DIR:?set KEYS_DIR to the folder holding fal.key (outside the project)}"
 [ -n "${HF_KEY:-}" ] || { echo "HF_KEY is not set: cannot scan for the Higgsfield key"; exit 1; }
 SCAN=(--keys "$KEYS/fal.key" --env-key HF_KEY)

@@ -50,6 +50,7 @@ const copied = {
   brand: copyDir('assets/brand', 'assets/brand', (n) => /\.(png|webp|svg|jpg|ico)$/i.test(n)),
   fonts: copyDir('assets/fonts', 'assets/fonts', (n) => /\.(woff2?|ttf)$/i.test(n)),
   media: copyDir('assets/media', 'assets/media', (n) => /\.(mp4|webm|webp|jpg|png)$/i.test(n)),
+  menu: copyDir('assets/menu', 'assets/menu', (n) => /\.webp$/i.test(n)),
   photos: copyDir('assets/photos', 'assets/photos', (n) => /\.(webp|jpe?g|png|avif|svg)$/i.test(n)),
 };
 for (const f of ['favicon.ico', 'favicon-32.png', 'favicon-48.png', 'apple-touch-icon.png']) {
@@ -100,4 +101,4 @@ const iv = await writeVariants(OUT);
 const errs2 = imageErrors();
 if (errs2.length) fail([...new Set(errs2)].join('\n  '));
 for (const w of warnings) console.warn('warning: ' + w);
-console.log(`built ${pages.size} pages -> ${path.relative(ROOT, OUT) || '.'} | css ${cssFiles.join(',')} | js ${jsFiles.join(',')} | brand ${copied.brand}, fonts ${copied.fonts}, media ${copied.media}, photos ${copied.photos} | img variants ${iv.copied} (encoded ${iv.encoded}, ai-label ${iv.labelled ? 'yes' : 'no'}) | ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+console.log(`built ${pages.size} pages -> ${path.relative(ROOT, OUT) || '.'} | css ${cssFiles.join(',')} | js ${jsFiles.join(',')} | brand ${copied.brand}, fonts ${copied.fonts}, media ${copied.media}, photos ${copied.photos}, menu ${copied.menu} | img variants ${iv.copied} (encoded ${iv.encoded}, ai-label ${iv.labelled ? 'yes' : 'no'}) | ${((Date.now() - t0) / 1000).toFixed(1)}s`);

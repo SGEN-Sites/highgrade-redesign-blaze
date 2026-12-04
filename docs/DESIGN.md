@@ -48,6 +48,25 @@ Buttons (`.btn--sun` platinum with black text, `.btn--glass`, `.btn--ghost`, a l
 `.chip`, the product card `.pcard` (cut-out, NATS name, NATS platinum price, a round "+" button), `.stat`, `.faq`
 (details / summary), `.crumbs`, `.demo-form`. Every preview form is a demo: it never posts anywhere and says so.
 
+## The menu
+
+The layout is the Blaze online store's; the look is this system. Templates `src/theme/menu.mjs` and `shop.mjs`, styles
+`src/styles/menu.css` (prefix `m-`), behaviour `src/scripts/menu.js`, products `src/content/menu.json`.
+
+- **Order on the menu page:** pick-up / delivery bar, announcement, offers banner (never moves by itself), category tiles,
+  Sort + Filter, "Recommended", one sideways row per category, brands. Category pages swap the tiles for pills and the rows
+  for a grid. Filter opens from the left, the cart from the right, search from the top.
+- **Colour has one job each:** platinum fills what is chosen and what adds to the cart; ember is for "% off" only; rose
+  marks counts and savings. Sativa, indica and hybrid are told apart by shape (sun, moon, half and half), not by colour.
+- **Cards** are flat, with no blur and no reveal animation, so a long list stays quick: deal and type on top, pack on one
+  shared base line, THC / CBD, brand, name, size, price, round cart button.
+- **Phones:** two cards to a row; Sort and Filter float above the bottom edge while the list is on screen; on a product page
+  the quantity and "Add to cart" stay at the bottom until their own place is reached.
+- **Sort and filters are in the address** (`/shop/?type=sativa&order=price`), so a list can be shared.
+- **Without JavaScript** every product, price and link is still there; the controls that need a script are not shown.
+- **Prices are checked by the build:** the two mockup products take theirs from `site.json`, the deals are applied to all,
+  and a product with a missing picture, brand or price stops the build.
+
 ## Motion
 
 Scroll reveals (fade-up with the light coming on, staggered), parallax, tilt, the pointer-follow key light, a seamless

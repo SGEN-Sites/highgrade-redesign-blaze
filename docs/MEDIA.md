@@ -1,6 +1,6 @@
 # Media: logo, brand art, generated imagery and motion
 
-This redesign pitch uses three kinds of imagery.
+This redesign pitch uses four kinds of imagery.
 
 - **The High Grade logo** (`assets/brand/`) - the client's own files: the raised platinum logo on black and the flat
   black logo on white. The site shows the raised platinum version with its black background made transparent
@@ -16,6 +16,10 @@ This redesign pitch uses three kinds of imagery.
   Grade, its store, staff, customers, products or brands, a real place, or a result. The twelve stills contain no
   people, hands or faces, and no generated image or video contains text, numbers, logos or brand marks. The hero loop
   shows one synthetic adult model; it is not a real person and not anyone's likeness.
+- **Product pictures of the demo menu** (`assets/menu/`) - the three real products are the client's cut-outs from
+  `assets/photos/`, only cropped and resized. The other 33 are **drawn sample packs** of invented products: the packs are
+  drawn in code, and seventeen of them stand beside a bud, a piece of rosin or a leaf cut out of the generated stills. No
+  image model was used for this folder. How they are made: `tools/sample-packs/README.md`.
 
 ## How the generated imagery was made
 
@@ -48,6 +52,8 @@ had one orange end ring recoloured to plain paper white by hand. Rejected versio
 - Every JPEG in `assets/generated/` carries the IPTC digital source type `trainedAlgorithmicMedia` in its XMP
   metadata, and the build attaches the same XMP to every WebP variant it writes (`assets/img/<id>-<width>.webp`).
 - Every generated `<img>` carries `data-ai="generated"`.
+- The seventeen product pictures with a cut-out from a generated still carry `compositeWithTrainedAlgorithmicMedia` in
+  their XMP, and their `<img>` the same `data-ai="generated"`.
 - The video files and both posters carry the same IPTC source type (video: container comment and description; posters:
   XMP).
 
