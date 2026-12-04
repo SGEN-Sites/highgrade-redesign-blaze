@@ -62,6 +62,7 @@
   --font-display: 'NATS', 'Oswald', 'Arial Narrow', Impact, sans-serif;     /* ALWAYS uppercase */
   --font-ui: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;  /* labels, buttons, nav, prices */
   --font-body: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-fast: 'Montserrat Fast', 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif; /* italic 900, capitals and digits only: the "fast delivery" lettering */
   --fs-mega: clamp(4.2rem, 12vw, 11.5rem);   /* one per page at most: the hero line */
   --fs-1: clamp(3rem, 7.2vw, 6.6rem);        /* h1 */
   --fs-2: clamp(2.3rem, 4.8vw, 4.2rem);      /* h2 */
